@@ -9,6 +9,7 @@ import { ITEMS_PER_PAGE } from '@/lib/constants'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import type { BookWithRelations, Branch, Genre } from '@/types/database'
 
 interface BooksPageProps {
   searchParams: Promise<{
@@ -53,10 +54,10 @@ async function getBooks(
 
   const { data, count } = await booksQuery
 
-  return { books: data || [], total: count || 0 }
+  return { books: (data || []) as BookWithRelations[], total: count || 0 }
 }
 
-async function getFilters() {
+async function getFilters(): Promise<{ branches: Branch[]; genres: Genre[] }> {
   const supabase = await createClient()
 
   const [branchesResult, genresResult] = await Promise.all([
@@ -65,8 +66,8 @@ async function getFilters() {
   ])
 
   return {
-    branches: branchesResult.data || [],
-    genres: genresResult.data || [],
+    branches: (branchesResult.data || []) as Branch[],
+    genres: (genresResult.data || []) as Genre[],
   }
 }
 

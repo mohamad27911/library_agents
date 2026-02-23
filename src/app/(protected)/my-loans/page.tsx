@@ -4,9 +4,9 @@ import { LoanCard } from '@/components/loans/loan-card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
-import { redirect } from 'next/navigation'
+import type { LoanWithRelations } from '@/types/database'
 
-async function getUserLoans(userId: string) {
+async function getUserLoans(userId: string): Promise<LoanWithRelations[]> {
   const supabase = await createClient()
 
   const { data } = await supabase
@@ -19,7 +19,7 @@ async function getUserLoans(userId: string) {
     .eq('user_id', userId)
     .order('borrowed_at', { ascending: false })
 
-  return data || []
+  return (data || []) as LoanWithRelations[]
 }
 
 export const metadata = {
@@ -30,7 +30,7 @@ export default async function MyLoansPage() {
   const user = await getCurrentUser()
 
   if (!user) {
-    redirect('/login')
+    return null
   }
 
   const loans = await getUserLoans(user.id)

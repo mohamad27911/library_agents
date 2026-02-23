@@ -18,6 +18,7 @@ export async function borrowBook(
   }
 
   // Use the checkout_book function for atomic operation
+  // @ts-expect-error - Supabase client inference fails in server actions; args match checkout_book
   const { data, error } = await supabase.rpc('checkout_book', {
     p_book_id: bookId,
     p_user_id: user.id,
@@ -28,7 +29,7 @@ export async function borrowBook(
     return { success: false, error: error.message }
   }
 
-  const result = data?.[0]
+  const result = (data as { success: boolean; loan_id: string | null; error_message: string | null }[] | null)?.[0]
   if (!result?.success) {
     return { success: false, error: result?.error_message || 'Failed to borrow book' }
   }
@@ -52,6 +53,7 @@ export async function returnBook(loanId: string): Promise<ActionResult<Loan>> {
   }
 
   // Use the checkin_book function for atomic operation
+  // @ts-expect-error - Supabase client inference fails in server actions; args match checkin_book
   const { data, error } = await supabase.rpc('checkin_book', {
     p_loan_id: loanId,
     p_user_id: user.id,
@@ -61,18 +63,18 @@ export async function returnBook(loanId: string): Promise<ActionResult<Loan>> {
     return { success: false, error: error.message }
   }
 
-  const result = data?.[0]
+  const result = (data as { success: boolean; error_message: string | null }[] | null)?.[0]
   if (!result?.success) {
     return { success: false, error: result?.error_message || 'Failed to return book' }
   }
 
   // Fetch the updated loan
-  const { data: loan } = await supabase
+  const { data: loanData } = await supabase
     .from('loans')
     .select('*')
     .eq('id', loanId)
     .single()
-
+  const loan = loanData as Loan | null
   if (!loan) {
     return { success: false, error: 'Loan not found' }
   }

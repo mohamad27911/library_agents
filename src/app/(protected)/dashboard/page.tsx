@@ -5,7 +5,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { BookOpen, BookMarked, Clock, ArrowRight, AlertTriangle } from 'lucide-react'
-import { redirect } from 'next/navigation'
+import type { LoanWithRelations } from '@/types/database'
 
 async function getUserStats(userId: string) {
   const supabase = await createClient()
@@ -24,14 +24,15 @@ async function getUserStats(userId: string) {
       .eq('user_id', userId),
   ])
 
+  const loans = (activeLoans.data || []) as LoanWithRelations[]
   const now = new Date()
-  const overdueCount = (activeLoans.data || []).filter(
+  const overdueCount = loans.filter(
     (loan) => new Date(loan.due_at) < now
   ).length
 
   return {
-    activeLoans: activeLoans.data || [],
-    activeCount: activeLoans.data?.length || 0,
+    activeLoans: loans,
+    activeCount: loans.length,
     totalLoans: totalLoans.count || 0,
     overdueCount,
   }
@@ -45,7 +46,7 @@ export default async function DashboardPage() {
   const user = await getCurrentUser()
 
   if (!user) {
-    redirect('/login')
+    return null
   }
 
   const stats = await getUserStats(user.id)

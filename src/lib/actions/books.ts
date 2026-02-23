@@ -2,7 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import type { ActionResult } from '@/types/api'
-import type { Book, BookInsert, BookUpdate } from '@/types/database'
+import type { Book, BookInsert, BookUpdate, UserRole } from '@/types/database'
 import { bookSchema } from '@/lib/utils/validation'
 import { revalidatePath } from 'next/cache'
 
@@ -18,12 +18,12 @@ export async function createBook(
   }
 
   // Check admin role
-  const { data: profile } = await supabase
+  const { data: profileData } = await supabase
     .from('profiles')
     .select('role')
     .eq('id', user.id)
     .single()
-
+  const profile = profileData as { role: UserRole } | null
   if (profile?.role !== 'admin') {
     return { success: false, error: 'Unauthorized' }
   }
@@ -43,6 +43,7 @@ export async function createBook(
 
   const { data, error } = await supabase
     .from('books')
+    // @ts-expect-error - Supabase client inference fails in server actions; payload is BookInsert
     .insert(bookData)
     .select()
     .single()
@@ -71,23 +72,23 @@ export async function updateBook(
   }
 
   // Check admin role
-  const { data: profile } = await supabase
+  const { data: profileData } = await supabase
     .from('profiles')
     .select('role')
     .eq('id', user.id)
     .single()
-
+  const profile = profileData as { role: UserRole } | null
   if (profile?.role !== 'admin') {
     return { success: false, error: 'Unauthorized' }
   }
 
   // Get current book to calculate available copies
-  const { data: currentBook } = await supabase
+  const { data: currentBookData } = await supabase
     .from('books')
     .select('total_copies, available_copies')
     .eq('id', id)
     .single()
-
+  const currentBook = currentBookData as { total_copies: number; available_copies: number } | null
   if (!currentBook) {
     return { success: false, error: 'Book not found' }
   }
@@ -105,6 +106,7 @@ export async function updateBook(
 
   const { data, error } = await supabase
     .from('books')
+    // @ts-expect-error - Supabase client inference fails in server actions; payload is BookUpdate
     .update(updateData)
     .eq('id', id)
     .select()
@@ -132,12 +134,12 @@ export async function deleteBook(id: string): Promise<ActionResult<Book>> {
   }
 
   // Check admin role
-  const { data: profile } = await supabase
+  const { data: profileData } = await supabase
     .from('profiles')
     .select('role')
     .eq('id', user.id)
     .single()
-
+  const profile = profileData as { role: UserRole } | null
   if (profile?.role !== 'admin') {
     return { success: false, error: 'Unauthorized' }
   }
@@ -157,6 +159,7 @@ export async function deleteBook(id: string): Promise<ActionResult<Book>> {
   // Soft delete
   const { data, error } = await supabase
     .from('books')
+    // @ts-expect-error - Supabase client inference fails in server actions
     .update({ is_deleted: true })
     .eq('id', id)
     .select()

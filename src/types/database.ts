@@ -229,6 +229,7 @@ export interface Database {
 }
 
 export type Profile = Database['public']['Tables']['profiles']['Row']
+export type ProfileUpdate = Database['public']['Tables']['profiles']['Update']
 export type Branch = Database['public']['Tables']['branches']['Row']
 export type Genre = Database['public']['Tables']['genres']['Row']
 export type Book = Database['public']['Tables']['books']['Row']

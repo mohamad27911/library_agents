@@ -1,9 +1,10 @@
 'use server'
 
 import { createClient } from '@/lib/supabase/server'
+import { getAppUrl } from '@/lib/supabase/env'
 import { redirect } from 'next/navigation'
 import type { ActionResult } from '@/types/api'
-import type { Profile } from '@/types/database'
+import type { Profile, UserRole } from '@/types/database'
 
 export async function signUp(
   email: string,
@@ -57,11 +58,12 @@ export async function signIn(
 
 export async function signInWithGoogle(): Promise<ActionResult<{ url: string }>> {
   const supabase = await createClient()
+  const appUrl = getAppUrl()
 
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
-      redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/callback`,
+      redirectTo: `${appUrl}/callback`,
     },
   })
 
@@ -85,9 +87,8 @@ export async function signOut(): Promise<void> {
 export async function getCurrentUser(): Promise<Profile | null> {
   const supabase = await createClient()
 
-  const { data: { user } } = await supabase.auth.getUser()
-  
-  if (!user) {
+  const { data: { user }, error } = await supabase.auth.getUser()
+  if (error || !user) {
     return null
   }
 
@@ -113,6 +114,7 @@ export async function updateProfile(
 
   const { data, error } = await supabase
     .from('profiles')
+    // @ts-expect-error - Supabase client inference fails in server actions; payload is valid ProfileUpdate
     .update({ full_name: fullName })
     .eq('id', user.id)
     .select()
@@ -138,11 +140,12 @@ export async function updateUserRole(
   }
 
   // Check if current user is admin
-  const { data: currentProfile } = await supabase
+  const { data: adminProfile } = await supabase
     .from('profiles')
     .select('role')
     .eq('id', user.id)
     .single()
+  const currentProfile = adminProfile as { role: UserRole } | null
 
   if (currentProfile?.role !== 'admin') {
     return { success: false, error: 'Unauthorized' }
@@ -155,6 +158,7 @@ export async function updateUserRole(
 
   const { data, error } = await supabase
     .from('profiles')
+    // @ts-expect-error - Supabase client inference fails in server actions; payload is valid ProfileUpdate
     .update({ role })
     .eq('id', userId)
     .select()

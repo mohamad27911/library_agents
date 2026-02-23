@@ -25,12 +25,13 @@ export default function ProfilePage() {
       const { data: { user: authUser } } = await supabase.auth.getUser()
       
       if (authUser) {
-        const { data: profile } = await supabase
+        const { data } = await supabase
           .from('profiles')
           .select('*')
           .eq('id', authUser.id)
           .single()
-        
+        const profile = data as Profile | null
+
         if (profile) {
           setUser(profile)
           setFullName(profile.full_name || '')

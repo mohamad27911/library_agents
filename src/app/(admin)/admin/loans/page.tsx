@@ -3,8 +3,9 @@ import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/ui/empty-state'
 import { BookOpen, User, Calendar, Clock } from 'lucide-react'
 import Link from 'next/link'
+import type { LoanWithRelations } from '@/types/database'
 
-async function getAllLoans() {
+async function getAllLoans(): Promise<LoanWithRelations[]> {
   const supabase = await createClient()
 
   const { data } = await supabase
@@ -17,7 +18,7 @@ async function getAllLoans() {
     `)
     .order('borrowed_at', { ascending: false })
 
-  return data || []
+  return (data || []) as LoanWithRelations[]
 }
 
 export const metadata = {

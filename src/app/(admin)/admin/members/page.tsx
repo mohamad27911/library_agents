@@ -3,8 +3,9 @@ import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/ui/empty-state'
 import { User, Shield, Mail, Calendar } from 'lucide-react'
 import { MemberRoleButton } from './member-role-button'
+import type { Profile } from '@/types/database'
 
-async function getMembers() {
+async function getMembers(): Promise<Profile[]> {
   const supabase = await createClient()
 
   const { data } = await supabase
@@ -12,7 +13,7 @@ async function getMembers() {
     .select('*')
     .order('created_at', { ascending: false })
 
-  return data || []
+  return (data || []) as Profile[]
 }
 
 export const metadata = {

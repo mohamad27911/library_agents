@@ -27,8 +27,9 @@ async function getFormData(bookId: string) {
 export async function generateMetadata({ params }: EditBookPageProps) {
   const { id } = await params
   const supabase = await createClient()
-  const { data: book } = await supabase.from('books').select('title').eq('id', id).single()
-  
+  const { data } = await supabase.from('books').select('title').eq('id', id).single()
+  const book = data as { title: string } | null
+
   return {
     title: book ? `Edit ${book.title} - Mini Library` : 'Edit Book',
   }

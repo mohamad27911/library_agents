@@ -5,8 +5,9 @@ import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Plus, Edit, Trash2, BookOpen } from 'lucide-react'
 import { DeleteBookButton } from './delete-book-button'
+import type { BookWithRelations } from '@/types/database'
 
-async function getBooks() {
+async function getBooks(): Promise<BookWithRelations[]> {
   const supabase = await createClient()
 
   const { data } = await supabase
@@ -19,7 +20,7 @@ async function getBooks() {
     .eq('is_deleted', false)
     .order('created_at', { ascending: false })
 
-  return data || []
+  return (data || []) as BookWithRelations[]
 }
 
 export const metadata = {

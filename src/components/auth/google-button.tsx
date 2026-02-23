@@ -3,26 +3,42 @@
 import { useState } from 'react'
 import { signInWithGoogle } from '@/lib/actions/auth'
 
+const PROVIDER_NOT_ENABLED =
+  /provider is not enabled|validation_failed|Unsupported provider/i
+
 export function GoogleButton() {
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const handleClick = async () => {
     setLoading(true)
+    setError(null)
     const result = await signInWithGoogle()
-    
+
     if (result.success) {
       window.location.href = result.data.url
     } else {
       setLoading(false)
+      setError(
+        PROVIDER_NOT_ENABLED.test(result.error || '')
+          ? 'Google sign-in is not enabled. Enable it in Supabase: Authentication → Providers → Google, then add your Client ID and Secret.'
+          : result.error || 'Sign-in failed'
+      )
     }
   }
 
   return (
-    <button
-      onClick={handleClick}
-      disabled={loading}
-      className="w-full flex items-center justify-center gap-3 px-4 py-2.5 bg-white border border-leather-200 rounded-lg text-ink-700 font-medium hover:bg-cream-50 focus:outline-none focus:ring-2 focus:ring-leather-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-    >
+    <div className="space-y-2">
+      {error && (
+        <p className="text-sm text-burgundy-600 bg-burgundy-50 border border-burgundy-200 rounded-lg px-3 py-2">
+          {error}
+        </p>
+      )}
+      <button
+        onClick={handleClick}
+        disabled={loading}
+        className="w-full flex items-center justify-center gap-3 px-4 py-2.5 bg-white border border-leather-200 rounded-lg text-ink-700 font-medium hover:bg-cream-50 focus:outline-none focus:ring-2 focus:ring-leather-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+      >
       <svg className="w-5 h-5" viewBox="0 0 24 24">
         <path
           fill="#4285F4"
@@ -43,5 +59,6 @@ export function GoogleButton() {
       </svg>
       {loading ? 'Connecting...' : 'Continue with Google'}
     </button>
+    </div>
   )
 }

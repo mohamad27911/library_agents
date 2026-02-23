@@ -2,7 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import type { ActionResult } from '@/types/api'
-import type { Branch, BranchInsert, BranchUpdate } from '@/types/database'
+import type { Branch, BranchInsert, BranchUpdate, UserRole } from '@/types/database'
 import { branchSchema } from '@/lib/utils/validation'
 import { revalidatePath } from 'next/cache'
 
@@ -18,12 +18,12 @@ export async function createBranch(
   }
 
   // Check admin role
-  const { data: profile } = await supabase
+  const { data: profileData } = await supabase
     .from('profiles')
     .select('role')
     .eq('id', user.id)
     .single()
-
+  const profile = profileData as { role: UserRole } | null
   if (profile?.role !== 'admin') {
     return { success: false, error: 'Unauthorized' }
   }
@@ -36,6 +36,7 @@ export async function createBranch(
 
   const { data, error } = await supabase
     .from('branches')
+    // @ts-expect-error - Supabase client inference fails in server actions; payload is BranchInsert
     .insert(parsed.data)
     .select()
     .single()
@@ -66,18 +67,19 @@ export async function updateBranch(
   }
 
   // Check admin role
-  const { data: profile } = await supabase
+  const { data: profileData } = await supabase
     .from('profiles')
     .select('role')
     .eq('id', user.id)
     .single()
-
+  const profile = profileData as { role: UserRole } | null
   if (profile?.role !== 'admin') {
     return { success: false, error: 'Unauthorized' }
   }
 
   const { data, error } = await supabase
     .from('branches')
+    // @ts-expect-error - Supabase client inference fails in server actions; payload is BranchUpdate
     .update(formData)
     .eq('id', id)
     .select()
@@ -105,12 +107,12 @@ export async function deleteBranch(id: string): Promise<ActionResult<Branch>> {
   }
 
   // Check admin role
-  const { data: profile } = await supabase
+  const { data: profileData } = await supabase
     .from('profiles')
     .select('role')
     .eq('id', user.id)
     .single()
-
+  const profile = profileData as { role: UserRole } | null
   if (profile?.role !== 'admin') {
     return { success: false, error: 'Unauthorized' }
   }

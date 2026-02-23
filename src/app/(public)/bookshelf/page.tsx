@@ -3,6 +3,7 @@ import { Bookshelf } from '@/components/bookshelf/bookshelf'
 import { Select } from '@/components/ui/select'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import type { Book, Branch, Genre } from '@/types/database'
 
 interface BookshelfPageProps {
   searchParams: Promise<{
@@ -11,7 +12,7 @@ interface BookshelfPageProps {
   }>
 }
 
-async function getBooks(branchId?: string, genreId?: string) {
+async function getBooks(branchId?: string, genreId?: string): Promise<Book[]> {
   const supabase = await createClient()
 
   let query = supabase
@@ -30,10 +31,10 @@ async function getBooks(branchId?: string, genreId?: string) {
   }
 
   const { data } = await query
-  return data || []
+  return (data || []) as Book[]
 }
 
-async function getFilters() {
+async function getFilters(): Promise<{ branches: Branch[]; genres: Genre[] }> {
   const supabase = await createClient()
 
   const [branchesResult, genresResult] = await Promise.all([
@@ -42,8 +43,8 @@ async function getFilters() {
   ])
 
   return {
-    branches: branchesResult.data || [],
-    genres: genresResult.data || [],
+    branches: (branchesResult.data || []) as Branch[],
+    genres: (genresResult.data || []) as Genre[],
   }
 }
 

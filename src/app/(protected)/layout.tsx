@@ -3,6 +3,9 @@ import { Footer } from '@/components/layout/footer'
 import { getCurrentUser } from '@/lib/actions/auth'
 import { redirect } from 'next/navigation'
 
+/** Force dynamic so auth is evaluated per request; avoids cached layout with no user. */
+export const dynamic = 'force-dynamic'
+
 export default async function ProtectedLayout({
   children,
 }: {

@@ -172,6 +172,20 @@ END;
 $$ LANGUAGE plpgsql;
 
 -- -----------------------------------------------------------------------------
+-- Check if current user is admin (SECURITY DEFINER to avoid RLS recursion)
+-- Used in RLS policies that need to check admin status on the profiles table.
+-- Without this, policies like "Admins can view all profiles" would query
+-- profiles inside their own USING clause, causing infinite recursion.
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS BOOLEAN AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.profiles
+    WHERE id = auth.uid() AND role = 'admin'
+  );
+$$ LANGUAGE sql SECURITY DEFINER STABLE;
+
+-- -----------------------------------------------------------------------------
 -- Create profile on user signup
 -- -----------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION handle_new_user()
@@ -411,25 +425,15 @@ CREATE POLICY "Users can update own profile"
     USING (auth.uid() = id)
     WITH CHECK (auth.uid() = id);
 
--- Admins can view all profiles
+-- Admins can view all profiles (uses is_admin() to avoid infinite RLS recursion)
 CREATE POLICY "Admins can view all profiles"
     ON profiles FOR SELECT
-    USING (
-        EXISTS (
-            SELECT 1 FROM profiles
-            WHERE id = auth.uid() AND role = 'admin'
-        )
-    );
+    USING (public.is_admin());
 
--- Admins can update any profile
+-- Admins can update any profile (uses is_admin() to avoid infinite RLS recursion)
 CREATE POLICY "Admins can update any profile"
     ON profiles FOR UPDATE
-    USING (
-        EXISTS (
-            SELECT 1 FROM profiles
-            WHERE id = auth.uid() AND role = 'admin'
-        )
-    );
+    USING (public.is_admin());
 
 -- -----------------------------------------------------------------------------
 -- Branches policies
@@ -444,32 +448,17 @@ CREATE POLICY "Anyone can view branches"
 -- Only admins can insert branches
 CREATE POLICY "Admins can insert branches"
     ON branches FOR INSERT
-    WITH CHECK (
-        EXISTS (
-            SELECT 1 FROM profiles
-            WHERE id = auth.uid() AND role = 'admin'
-        )
-    );
+    WITH CHECK (public.is_admin());
 
 -- Only admins can update branches
 CREATE POLICY "Admins can update branches"
     ON branches FOR UPDATE
-    USING (
-        EXISTS (
-            SELECT 1 FROM profiles
-            WHERE id = auth.uid() AND role = 'admin'
-        )
-    );
+    USING (public.is_admin());
 
 -- Only admins can delete branches
 CREATE POLICY "Admins can delete branches"
     ON branches FOR DELETE
-    USING (
-        EXISTS (
-            SELECT 1 FROM profiles
-            WHERE id = auth.uid() AND role = 'admin'
-        )
-    );
+    USING (public.is_admin());
 
 -- -----------------------------------------------------------------------------
 -- Genres policies
@@ -484,30 +473,15 @@ CREATE POLICY "Anyone can view genres"
 -- Only admins can manage genres
 CREATE POLICY "Admins can insert genres"
     ON genres FOR INSERT
-    WITH CHECK (
-        EXISTS (
-            SELECT 1 FROM profiles
-            WHERE id = auth.uid() AND role = 'admin'
-        )
-    );
+    WITH CHECK (public.is_admin());
 
 CREATE POLICY "Admins can update genres"
     ON genres FOR UPDATE
-    USING (
-        EXISTS (
-            SELECT 1 FROM profiles
-            WHERE id = auth.uid() AND role = 'admin'
-        )
-    );
+    USING (public.is_admin());
 
 CREATE POLICY "Admins can delete genres"
     ON genres FOR DELETE
-    USING (
-        EXISTS (
-            SELECT 1 FROM profiles
-            WHERE id = auth.uid() AND role = 'admin'
-        )
-    );
+    USING (public.is_admin());
 
 -- -----------------------------------------------------------------------------
 -- Books policies
@@ -522,42 +496,22 @@ CREATE POLICY "Anyone can view books"
 -- Admins can view all books (including deleted)
 CREATE POLICY "Admins can view all books"
     ON books FOR SELECT
-    USING (
-        EXISTS (
-            SELECT 1 FROM profiles
-            WHERE id = auth.uid() AND role = 'admin'
-        )
-    );
+    USING (public.is_admin());
 
 -- Only admins can insert books
 CREATE POLICY "Admins can insert books"
     ON books FOR INSERT
-    WITH CHECK (
-        EXISTS (
-            SELECT 1 FROM profiles
-            WHERE id = auth.uid() AND role = 'admin'
-        )
-    );
+    WITH CHECK (public.is_admin());
 
 -- Only admins can update books
 CREATE POLICY "Admins can update books"
     ON books FOR UPDATE
-    USING (
-        EXISTS (
-            SELECT 1 FROM profiles
-            WHERE id = auth.uid() AND role = 'admin'
-        )
-    );
+    USING (public.is_admin());
 
 -- Only admins can delete books
 CREATE POLICY "Admins can delete books"
     ON books FOR DELETE
-    USING (
-        EXISTS (
-            SELECT 1 FROM profiles
-            WHERE id = auth.uid() AND role = 'admin'
-        )
-    );
+    USING (public.is_admin());
 
 -- -----------------------------------------------------------------------------
 -- Loans policies
@@ -571,12 +525,7 @@ CREATE POLICY "Users can view own loans"
 -- Admins can view all loans
 CREATE POLICY "Admins can view all loans"
     ON loans FOR SELECT
-    USING (
-        EXISTS (
-            SELECT 1 FROM profiles
-            WHERE id = auth.uid() AND role = 'admin'
-        )
-    );
+    USING (public.is_admin());
 
 -- Authenticated users can create loans (for themselves)
 CREATE POLICY "Users can create loans"
@@ -591,12 +540,7 @@ CREATE POLICY "Users can update own loans"
 -- Admins can update any loan
 CREATE POLICY "Admins can update any loan"
     ON loans FOR UPDATE
-    USING (
-        EXISTS (
-            SELECT 1 FROM profiles
-            WHERE id = auth.uid() AND role = 'admin'
-        )
-    );
+    USING (public.is_admin());
 
 -- =============================================================================
 -- INITIAL DATA (Optional - Genres)

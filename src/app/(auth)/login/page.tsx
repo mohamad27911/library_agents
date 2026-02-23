@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { LoginForm } from '@/components/auth/login-form'
 
 export const metadata = {
@@ -15,7 +16,9 @@ export default function LoginPage() {
           Sign in to your account to continue browsing and borrowing books.
         </p>
       </div>
-      <LoginForm />
+      <Suspense fallback={<div className="animate-pulse h-10 bg-leather-100 rounded" />}>
+        <LoginForm />
+      </Suspense>
     </div>
   )
 }

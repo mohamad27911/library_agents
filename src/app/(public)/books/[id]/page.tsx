@@ -6,12 +6,13 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { BookOpen, Building2, Calendar, User, ArrowLeft } from 'lucide-react'
 import { BookDetailClient } from './book-detail-client'
+import type { BookWithRelations } from '@/types/database'
 
 interface BookPageProps {
   params: Promise<{ id: string }>
 }
 
-async function getBook(id: string) {
+async function getBook(id: string): Promise<BookWithRelations | null> {
   const supabase = await createClient()
 
   const { data } = await supabase
@@ -25,7 +26,7 @@ async function getBook(id: string) {
     .eq('is_deleted', false)
     .single()
 
-  return data
+  return data as BookWithRelations | null
 }
 
 export async function generateMetadata({ params }: BookPageProps) {
